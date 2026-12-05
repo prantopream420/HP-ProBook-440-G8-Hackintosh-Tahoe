@@ -1,0 +1,10 @@
+select disk 2
+clean
+convert gpt
+create partition primary size=2048
+format fs=fat32 quick label="OPENCORE"
+assign letter=O
+create partition primary
+format fs=exfat quick unit=512K label="UnPlugged"
+assign letter=U
+exit

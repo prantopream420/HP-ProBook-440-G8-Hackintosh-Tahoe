@@ -1,0 +1,9 @@
+# macOS installers & large binaries
+*.dmg
+*.pkg
+*.chunklist
+*.zip
+*.tar.gz
+*.iso
+.DS_Store
+Thumbs.db
