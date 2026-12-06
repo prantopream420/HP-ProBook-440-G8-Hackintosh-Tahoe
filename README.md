@@ -167,5 +167,32 @@ Press **F10** at boot to enter BIOS Setup:
      ```sh
      sudo zsh Scripts/fix_sleep_blackscreen.zsh
      ```
-9. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
-10. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
+9. **Optimizer: UI Responsiveness, Trackpad Smoothness & Keymapping (`Scripts/optimize_ui_trackpad_keys.zsh`):**
+   - Swaps **Left/Right Alt ↔ Left/Right Command** via `hidutil` (persisted via `~/Library/LaunchAgents/com.local.KeyRemapping.plist`) so the keys beside Spacebar act as **Command (`⌘`)** like a MacBook.
+   - Tunes trackpad speed (`com.apple.trackpad.scaling = 2.0`), enables tap-to-click, and reduces Dock/Mission Control/window animation lag (`expose-animation-duration = 0.12`, `NSWindowResizeTime = 0.001`).
+   - When run with `sudo`, also removes `-vi2c-force-polling` (so `ELAN0733` uses `VoodooGPIOTigerLakeLP` interrupt mode instead of polling) and unused `-btleadv` from `boot-args`.
+   - Run:
+     ```sh
+     sudo zsh Scripts/optimize_ui_trackpad_keys.zsh
+     ```
+10. **Optimizer: System-Wide Sound Volume & EQ (`Scripts/install_eqmac.zsh`):**
+    - Installs and verifies **[eqMac](https://github.com/bitgapp/eqMac/releases/tag/v1.9.2)** (`v1.9.2`) into `/Applications/eqMac.app` for system-wide volume boosting (>100%) and 10-band EQ (Bass/Mids/Treble) to compensate for quiet/flat `ALC236` `layout-id = 55` laptop speakers.
+    - Run:
+      ```sh
+      zsh Scripts/install_eqmac.zsh
+      ```
+11. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
+12. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
+
+---
+
+## Known Hardware Limitations (Why Built-in Mic & Two-Way AirDrop Do Not Work)
+
+1. **Built-in Microphone (Intel SST DMIC):**
+   - On 11th-Gen Tiger Lake HP ProBook 440 G8 laptops (`pci8086,a0c8`), the built-in bezel dual-microphone array is wired to **Intel Smart Sound Technology (SST)** rather than the Realtek `ALC236` (`0x10EC0236`) HDA codec.
+   - Even though `AppleALC` (`layout-id = 55`, and tested alternates `11` and `69`) exposes a software `Built-in Microphone` node, **macOS has no Intel SST DMIC driver**, so the built-in mic cannot receive audio.
+   - **Working alternatives:** 3.5mm TRRS headset mic (`Built-in Line Input`), USB mic / USB-C audio adapter, or Bluetooth headset mic.
+2. **Two-Way AirDrop (`awdl0` Missing on Intel Wi-Fi):**
+   - Your Intel Wi-Fi 6 AX201 (`8086:A0F0`) uses `AirportItlwm.kext` (`2.4.0`), which **does not support AWDL (Apple Wireless Direct Link)** (`ifconfig awdl0` does not exist).
+   - Without `awdl0`, native two-way AirDrop visibility and file transfers cannot work on Intel Wi-Fi cards in macOS.
+   - **Working alternatives:** Use **[LocalSend](https://localsend.org/)** over local Wi-Fi for cross-platform AirDrop-like transfers, or replace the Wi-Fi card with a supported Broadcom/Apple card if native AirDrop is required.
