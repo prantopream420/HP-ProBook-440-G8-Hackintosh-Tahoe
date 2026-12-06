@@ -11,8 +11,8 @@ OpenCore 1.0.9 EFI, custom ACPI SSDTs, and Windows USB preparation scripts for r
 | **Laptop** | HP ProBook 440 G8 Notebook PC (BIOS `T87 Ver. 01.25.01`) | OpenCore 1.0.9 (`MacBookPro16,2`) |
 | **CPU** | Intel Core i5-1135G7 (Tiger Lake-UP3, 4C/8T) | `SSDT-PLUG`, `SMCProcessor` |
 | **iGPU** | Intel Iris Xe Graphics (`8086:9A49`, 1920x1080 eDP `AUO818B`) | `WhateverXe.kext` 0.8.7 + `WhateverXe-Graphics` 0.4.6 |
-| **Audio** | Realtek ALC236 (`10EC:0236`) | `AppleALC.kext` (`layout-id = 55`) + `SimpleHDA.kext` |
-| **Wi-Fi** | Intel Wi-Fi 6 AX201 (`8086:A0F0`) | `ForbiddenItlwm.kext` + `BTLEAdvFixup.kext` |
+| **Audio** | Realtek ALC236 (`10EC:0236`) | `AppleALC.kext` (`layout-id = 55`) + `SimpleHDA.kext` (`1.0.3`, enabled) |
+| **Wi-Fi** | Intel Wi-Fi 6 AX201 (`8086:A0F0`) | `AirportItlwm.kext` (`v2.4.0-alpha`, enabled) |
 | **Ethernet** | Realtek PCIe GbE (`10EC:8168`) | `RealtekRTL8111.kext` |
 | **Bluetooth** | Intel Wireless Bluetooth (`8087:0026`) | `IntelBluetoothFirmware.kext` + `BlueToolFixup.kext` |
 | **Trackpad / KB** | ELAN I2C Touchpad (`ELAN0733`) + PS/2 (`HPQ8002`) | `VoodooI2C.kext` + `VoodooI2CHID.kext` + `VoodooPS2Controller.kext` |
@@ -27,6 +27,8 @@ OpenCore 1.0.9 EFI, custom ACPI SSDTs, and Windows USB preparation scripts for r
 - **macOS 26 Tahoe Installer (`InstallAssistant.pkg`):** Download via **[gibMacOS](https://gibmacos.com/)** (or `corpnewt/gibMacOS` — tested with `26.7.3 macOS Tahoe (25G342)`).
 - **Intel Xe Graphics Driver:** [b00t0x/WhateverXe](https://github.com/b00t0x/WhateverXe) (`0.8.7`) & [b00t0x/WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) (`v0.4.6` post-install `.pkg`).
 - **AMFI Trust Anchor:** [b00t0x/AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) (`0.1.2` + `AMFIAnchorInjector.kext`).
+- **Intel Wi-Fi (macOS 26 Tahoe):** [laobamac/itlwm (`v2.4.0-alpha`)](https://github.com/laobamac/itlwm/releases/tag/v2.4.0-alpha) (`AirportItlwm.kext`).
+- **Onboard Audio (macOS 26 Tahoe):** [laobamac/SimpleHDA (`v1.0.3`)](https://github.com/laobamac/SimpleHDA/releases) (`SimpleHDA.kext` + optional `SimpleHDA-HAL-1.0.3.pkg`).
 - **Offline USB Installer Script:** [corpnewt/UnPlugged](https://github.com/corpnewt/UnPlugged) (included in `Scripts/UnPlugged.command`).
 - **Base EFI Generator:** [lzhoang2801/OpCore-Simplify](https://github.com/lzhoang2801/OpCore-Simplify).
 - **Bootloader & Recovery:** [acidanthera/OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) (`1.0.9` + `macrecovery.py`).
@@ -35,8 +37,10 @@ OpenCore 1.0.9 EFI, custom ACPI SSDTs, and Windows USB preparation scripts for r
 
 ## Key EFI & `config.plist` Details
 
-- **Kext Load Order:** `Lilu.kext` → `AMFIAnchor.kext` (`MinKernel: 20.0.0`, `MaxKernel: 25.99.99`) → `AMFIAnchorInjector.kext` (`MinKernel: 20.0.0`, `MaxKernel: 25.99.99`) → remaining kexts including `WhateverXe.kext`. `AMFIPass.kext` and `WhateverGreen.kext` are **not** used.
-- **Boot Args:** `-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -btleadv -vi2c-force-polling`
+- **Kext Load Order:** `Lilu.kext` → `AMFIAnchor.kext` (`MinKernel: 20.0.0`, `MaxKernel: 25.99.99`) → `AMFIAnchorInjector.kext` (`MinKernel: 20.0.0`, `MaxKernel: 25.99.99`) → `AppleALC.kext` → `AirportItlwm.kext` (`MinKernel: 25.0.0`) → `SimpleHDA.kext` (`MinKernel: 25.0.0`) → remaining kexts including `WhateverXe.kext`. `AMFIPass.kext` and `WhateverGreen.kext` are **not** used.
+- **Audio Stack (`macOS 26 Tahoe`):** Because macOS 26 removed `AppleHDA.kext` from `/System/Library/Extensions`, `SimpleHDA.kext` (`1.0.3`, `Enabled = True`, `MinKernel = 25.0.0`) is required alongside `Kernel → Quirks → DisableLinkeditJettison = True` and `DeviceProperties → PciRoot(0x0)/Pci(0x1f,0x3) → layout-id = 55` (`0x37`) so `AppleALC.kext` can bind to `HDEF@1F,3` (`pci8086,a0c8`).
+- **Wi-Fi (`macOS 26 Tahoe`):** `ForbiddenItlwm.kext` was replaced by `AirportItlwm.kext` (`2.4.0`, `MinKernel = 25.0.0`, `Enabled = True`) for native macOS Wi-Fi support.
+- **Boot Args:** `-v -lilubetaall debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -wex-tgl-edp-keep -btleadv -vi2c-force-polling rtcfx_exclude=80-AB`
 - **SIP / NVRAM:** `csr-active-config = 03080000` (`0x803`)
 - **DVMT:** Assumes BIOS **DVMT Pre-Allocated** is already ≥ 96 MB (no `-igfxdvmt` or `framebuffer-stolenmem` patch applied).
 - **SMBIOS:** `MacBookPro16,2` with `SecureBootModel = Disabled`.
@@ -105,11 +109,28 @@ Press **F10** at boot to enter BIOS Setup:
 
 ## Post-Install
 
-1. Boot into macOS 26 Tahoe and install **`WhateverXe-Graphics-0.4.6.pkg`** from [b00t0x/WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics/releases), then **reboot** for Metal & hardware graphics acceleration.
-2. Verify `AMFIAnchor` in Terminal:
+1. **Enable GPU Acceleration:** Boot into macOS 26 Tahoe and install **`WhateverXe-Graphics-0.4.6.pkg`** from [b00t0x/WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics/releases), then **reboot** for Metal & hardware graphics acceleration (`-wex-tgl-edp-keep` is already in `boot-args` to keep the internal eDP display active).
+2. **Verify `AMFIAnchor` in Terminal:**
    ```sh
    ioreg -r -c AMFIAnchor -l
    ```
    Confirm `InstallStatus` is `1`.
-3. Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
-4. Optionally map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
+3. **Wi-Fi Fix (`AirportItlwm.kext` v2.4.0-alpha):**
+   - `EFI/OC/Kexts/AirportItlwm.kext` (from [laobamac/itlwm `v2.4.0-alpha`](https://github.com/laobamac/itlwm/releases/tag/v2.4.0-alpha)) is included and enabled in `EFI/OC/config.plist` (`BundlePath`: `AirportItlwm.kext`, `ExecutablePath`: `Contents/MacOS/AirportItlwm`, `Enabled`: `True`, `MinKernel`: `25.0.0`), replacing the disabled `ForbiddenItlwm.kext` entry.
+4. **Audio & Microphone Fix (`SimpleHDA.kext` + `AppleALC.kext`):**
+   - **Why it failed before:** macOS 26 Tahoe removed `AppleHDA.kext` from `/System/Library/Extensions`. Even with `AppleALC.kext` (`1.9.9`) loaded and `alc-layout-id = 55` injected on `HDEF@1F,3` (`pci8086,a0c8`), no speakers or microphones appear unless `SimpleHDA.kext` is enabled.
+   - **What is fixed in this repo's `EFI/OC/config.plist`:**
+     - `SimpleHDA.kext` (`1.0.3`, `MinKernel: 25.0.0`) is set to `Enabled = True` under `Kernel → Add` (ordered after `Lilu.kext` and `AppleALC.kext`).
+     - `Kernel → Quirks → DisableLinkeditJettison` is `True`.
+     - `DeviceProperties → Add → PciRoot(0x0)/Pci(0x1f,0x3) → layout-id` is `55` (`0x37`, ALC236 layout mapping `IntSpeaker`, `Headphone`, analog `Mic` on Node 18, and `LineIn` headset mic on Node 25).
+   - **Optional HAL Plug-in:** Download `SimpleHDA-Tahoe-v1.0.3-RELEASE` from [laobamac/SimpleHDA releases](https://github.com/laobamac/SimpleHDA/releases) and install `SimpleHDA-HAL-1.0.3.pkg` (`/Library/Audio/Plug-Ins/SimpleHDA/AppleHDAHALPlugIn.bundle`), then reboot for full AppleHDA CoreAudio controls.
+   - **Verify Audio in Terminal:**
+     ```sh
+     kmutil showloaded | grep -iE 'SimpleHDA|AppleALC|HDA'
+     system_profiler SPAudioDataType
+     ```
+   - **Microphone Troubleshooting (`ALC236` vs Intel SST DMIC):**
+     - If speakers work but the internal microphone does not capture audio, test alternate `ALC236` layout IDs (`3`, `11`, `13`, `15`, `99`) by temporarily adding `alcid=11` (etc.) to `boot-args`.
+     - On 11th-Gen Tiger Lake (`pci8086,a0c8`), HP ProBook 440 G8 units commonly route the built-in bezel dual-mic array through **Intel Smart Sound Technology (SST) DMIC** rather than the Realtek ALC236 codec. macOS has no driver for Intel SST DMICs—in that hardware configuration, internal speakers and a 3.5mm TRRS headset mic / USB audio adapter / Bluetooth headset mic work, while the built-in DMIC array cannot be driven by `AppleHDA`/`AppleALC`.
+5. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
+6. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
