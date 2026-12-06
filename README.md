@@ -146,5 +146,19 @@ Press **F10** at boot to enter BIOS Setup:
    - **If `Address: NULL` persists after reboot:**
      - Shut down completely (not just restart) for 10 seconds to cold-reset the Intel CNVi USB Bluetooth controller, and reset NVRAM in OpenCore if needed.
      - Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`) and set the Intel Bluetooth port (`HS10` / `8087:0026` at `@14a00000`) connector type to **`255` (Internal)**.
-6. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
-7. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
+6. **Optimizer: Power, GPU & Battery (`Scripts/optimize_power_battery.zsh`):**
+   - Keeps `X86PlatformPlugin` (`MacBookPro16,2` HWP, 39 P-states `400–4200 MHz`), `AGPM` (`WhateverXe` 0.8.7), `ECEnabler`, `SMCBatteryManager`, and `NVMeFix` active while tuning `pmset` for Hackintosh laptop stability and battery life:
+     - Disables hibernation & DarkWake (`hibernatemode 0`, `standby 0`, `autopoweroff 0`, `powernap 0`, `proximitywake 0`, `tcpkeepalive 0`, `womp 0`) and removes `/var/vm/sleepimage`.
+     - Enables **Low Power Mode** on battery (`lowpowermode 1`, `displaysleep 5`, `sleep 15`, `disksleep 10`) and full performance on AC (`lowpowermode 0`, `displaysleep 10`, `sleep 0`).
+   - Run:
+     ```sh
+     sudo zsh Scripts/optimize_power_battery.zsh
+     ```
+7. **Optimizer: Display & Resolution (`Scripts/enable_hidpi.zsh` + `Scripts/DisplayProductID-818b`):**
+   - Enables WindowServer HiDPI (`DisplayResolutionEnabled = true`) and installs a native display override for the 14" `AUO818B` panel (`DisplayVendorID-6af / DisplayProductID-818b`) with crisp Retina HiDPI modes (`1680x945`, `1600x900`, `1536x864`, `1440x810`, `1424x802`, `1280x720`, `1024x576`).
+   - Run and reboot, then pick **`1600 x 900` (HiDPI)** or **`1536 x 864` (HiDPI)** or **`1440 x 810` (HiDPI)** in **System Settings → Displays**:
+     ```sh
+     sudo zsh Scripts/enable_hidpi.zsh
+     ```
+8. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
+9. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
