@@ -160,5 +160,12 @@ Press **F10** at boot to enter BIOS Setup:
      ```sh
      sudo zsh Scripts/enable_hidpi.zsh
      ```
-8. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
-9. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
+8. **Optional Sleep / Display-Wake Black Screen Fix (`Scripts/fix_sleep_blackscreen.zsh`):**
+   - On `WhateverXe 0.8.7` + `Graphics 0.4.6`, waking from `displaysleep` (`FB0` `kIOReturnNotReady`, `b00t0x/WhateverXe#279`) or Tiger Lake `S0ix` / `Clamshell Sleep` (`#299`) can leave the screen black and hang the EC.
+   - This script sets `displaysleep 0`, `sleep 0`, and `disablesleep 1` (while keeping `lowpowermode 1` on battery) so you can use a Screen Saver / Lock Screen instead of powering off `FB0`. *(Shut down instead of closing the lid to travel; revert anytime with `sudo pmset -a disablesleep 0 displaysleep 10`.)*
+   - Run:
+     ```sh
+     sudo zsh Scripts/fix_sleep_blackscreen.zsh
+     ```
+9. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
+10. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
