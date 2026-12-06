@@ -14,7 +14,7 @@ OpenCore 1.0.9 EFI, custom ACPI SSDTs, and Windows USB preparation scripts for r
 | **Audio** | Realtek ALC236 (`10EC:0236`) | `AppleALC.kext` (`layout-id = 55`) + `SimpleHDA.kext` (`1.0.3`, enabled) |
 | **Wi-Fi** | Intel Wi-Fi 6 AX201 (`8086:A0F0`) | `AirportItlwm.kext` (`v2.4.0-alpha`, enabled) |
 | **Ethernet** | Realtek PCIe GbE (`10EC:8168`) | `RealtekRTL8111.kext` |
-| **Bluetooth** | Intel Wireless Bluetooth (`8087:0026`) | `IntelBluetoothFirmware.kext` + `BlueToolFixup.kext` |
+| **Bluetooth** | Intel Wireless Bluetooth (`8087:0026`) | `IntelBluetoothFirmware.kext` (`2.5.4`) + `IntelBTPatcher.kext` (`2.5.4`) + `BlueToolFixup.kext` (`2.7.3`) |
 | **Trackpad / KB** | ELAN I2C Touchpad (`ELAN0733`) + PS/2 (`HPQ8002`) | `VoodooI2C.kext` + `VoodooI2CHID.kext` + `VoodooPS2Controller.kext` |
 | **NVMe SSD** | Samsung MZVLQ512HALU-000H1 (`144D:A809`) | `NVMeFix.kext` + `SetApfsTrimTimeout = 0` |
 | **SD Card Reader** | Realtek PCIe CardReader (`10EC:522A`) | `Sinetek-rtsx.kext` |
@@ -29,6 +29,7 @@ OpenCore 1.0.9 EFI, custom ACPI SSDTs, and Windows USB preparation scripts for r
 - **AMFI Trust Anchor:** [b00t0x/AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) (`0.1.2` + `AMFIAnchorInjector.kext`).
 - **Intel Wi-Fi (macOS 26 Tahoe):** [laobamac/itlwm (`v2.4.0-alpha`)](https://github.com/laobamac/itlwm/releases/tag/v2.4.0-alpha) (`AirportItlwm.kext`).
 - **Onboard Audio (macOS 26 Tahoe):** [laobamac/SimpleHDA (`v1.0.3`)](https://github.com/laobamac/SimpleHDA/releases) (`SimpleHDA.kext` + optional `SimpleHDA-HAL-1.0.3.pkg`).
+- **Intel Bluetooth (macOS 26 Tahoe):** [lshbluesky/IntelBluetoothFirmware (`v2.5.4`)](https://github.com/lshbluesky/IntelBluetoothFirmware/releases/tag/v2.5.4) (`IntelBluetoothFirmware.kext` + `IntelBTPatcher.kext`) + `BlueToolFixup.kext` (`2.7.3`).
 - **Offline USB Installer Script:** [corpnewt/UnPlugged](https://github.com/corpnewt/UnPlugged) (included in `Scripts/UnPlugged.command`).
 - **Base EFI Generator:** [lzhoang2801/OpCore-Simplify](https://github.com/lzhoang2801/OpCore-Simplify).
 - **Bootloader & Recovery:** [acidanthera/OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) (`1.0.9` + `macrecovery.py`).
@@ -40,6 +41,7 @@ OpenCore 1.0.9 EFI, custom ACPI SSDTs, and Windows USB preparation scripts for r
 - **Kext Load Order:** `Lilu.kext` → `AMFIAnchor.kext` (`MinKernel: 20.0.0`, `MaxKernel: 25.99.99`) → `AMFIAnchorInjector.kext` (`MinKernel: 20.0.0`, `MaxKernel: 25.99.99`) → `AppleALC.kext` → `AirportItlwm.kext` (`MinKernel: 25.0.0`) → `SimpleHDA.kext` (`MinKernel: 25.0.0`) → remaining kexts including `WhateverXe.kext`. `AMFIPass.kext` and `WhateverGreen.kext` are **not** used.
 - **Audio Stack (`macOS 26 Tahoe`):** Because macOS 26 removed `AppleHDA.kext` from `/System/Library/Extensions`, `SimpleHDA.kext` (`1.0.3`, `Enabled = True`, `MinKernel = 25.0.0`) is required alongside `Kernel → Quirks → DisableLinkeditJettison = True` and `DeviceProperties → PciRoot(0x0)/Pci(0x1f,0x3) → layout-id = 55` (`0x37`) so `AppleALC.kext` can bind to `HDEF@1F,3` (`pci8086,a0c8`).
 - **Wi-Fi (`macOS 26 Tahoe`):** `ForbiddenItlwm.kext` was replaced by `AirportItlwm.kext` (`2.4.0`, `MinKernel = 25.0.0`, `Enabled = True`) for native macOS Wi-Fi support.
+- **Bluetooth (`macOS 26 Tahoe`):** `IntelBluetoothFirmware.kext` (`2.5.4`) → `IntelBTPatcher.kext` (`2.5.4`, `MinKernel = 21.0.0`) → `BlueToolFixup.kext` (`2.7.3`, `MinKernel = 21.0.0`) are loaded in order, with NVRAM `bluetoothExternalDongleFailed = 00` and `bluetoothInternalControllerInfo = 0000000000000000000000000000`. (`BTLEAdvFixup.kext` and `IntelBluetoothInjector.kext` are not used.)
 - **Boot Args:** `-v -lilubetaall debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -wex-tgl-edp-keep -btleadv -vi2c-force-polling rtcfx_exclude=80-AB`
 - **SIP / NVRAM:** `csr-active-config = 03080000` (`0x803`)
 - **DVMT:** Assumes BIOS **DVMT Pre-Allocated** is already ≥ 96 MB (no `-igfxdvmt` or `framebuffer-stolenmem` patch applied).
@@ -132,5 +134,17 @@ Press **F10** at boot to enter BIOS Setup:
    - **Microphone Troubleshooting (`ALC236` vs Intel SST DMIC):**
      - If speakers work but the internal microphone does not capture audio, test alternate `ALC236` layout IDs (`3`, `11`, `13`, `15`, `99`) by temporarily adding `alcid=11` (etc.) to `boot-args`.
      - On 11th-Gen Tiger Lake (`pci8086,a0c8`), HP ProBook 440 G8 units commonly route the built-in bezel dual-mic array through **Intel Smart Sound Technology (SST) DMIC** rather than the Realtek ALC236 codec. macOS has no driver for Intel SST DMICs—in that hardware configuration, internal speakers and a 3.5mm TRRS headset mic / USB audio adapter / Bluetooth headset mic work, while the built-in DMIC array cannot be driven by `AppleHDA`/`AppleALC`.
-5. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
-6. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
+5. **Bluetooth Fix (`IntelBTPatcher.kext` + `IntelBluetoothFirmware.kext` + `BlueToolFixup.kext`):**
+   - **Why it failed before:** Even with `IntelBluetoothFirmware.kext` (`2.5.4`) uploading firmware (`FirmwareLoaded = Yes` on USB `8087:0026`) and `BlueToolFixup.kext` (`2.7.3`) loaded, omitting `IntelBTPatcher.kext` leaves `IOBluetoothHCIController` stuck at `Address: NULL`, `State: Off`, `Chipset: BCM_4350C2`, `Firmware Version: v0 c0`.
+   - **What is fixed in this repo's `EFI/OC/config.plist`:**
+     - Added `EFI/OC/Kexts/IntelBTPatcher.kext` (`2.5.4`, built with macOS 26.2 SDK from [lshbluesky/IntelBluetoothFirmware `v2.5.4`](https://github.com/lshbluesky/IntelBluetoothFirmware/releases/tag/v2.5.4)) and ordered `Kernel → Add` as **`IntelBluetoothFirmware.kext` → `IntelBTPatcher.kext` (`MinKernel: 21.0.0`) → `BlueToolFixup.kext` (`MinKernel: 21.0.0`)**.
+   - **Verify Bluetooth in Terminal:**
+     ```sh
+     kmutil showloaded | grep -iE 'IntelBT|BlueTool|IntelBluetooth'
+     system_profiler SPBluetoothDataType
+     ```
+   - **If `Address: NULL` persists after reboot:**
+     - Shut down completely (not just restart) for 10 seconds to cold-reset the Intel CNVi USB Bluetooth controller, and reset NVRAM in OpenCore if needed.
+     - Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`) and set the Intel Bluetooth port (`HS10` / `8087:0026` at `@14a00000`) connector type to **`255` (Internal)**.
+6. **Install EFI to Internal NVMe:** Copy `EFI/` onto your internal NVMe's EFI System Partition (ESP) so you can boot without the USB drive.
+7. **Optional USB Mapping:** Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool) (`UTBMap.kext` replacing `UTBDefault.kext`).
